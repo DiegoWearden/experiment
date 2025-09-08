@@ -1,0 +1,44 @@
+name: Build Lilu
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-13
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Xcode version
+        run: xcodebuild -version
+
+      - name: Build Lilu (Release)
+        run: |
+          xcodebuild \
+            -project Lilu.xcodeproj \
+            -scheme Lilu \
+            -configuration Release \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO
+        env:
+          NSUnbufferedIO: "YES"
+      
+      - name: Upload Lilu.kext artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Lilu.kext
+          path: build/Build/Products/Release/Lilu.kext
+          if-no-files-found: error
+
+      - name: Upload build logs (optional)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-logs
+          path: build/Logs
+          if-no-files-found: ignore

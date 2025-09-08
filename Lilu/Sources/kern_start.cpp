@@ -8,6 +8,7 @@
 #include <Headers/kern_config.hpp>
 #include <PrivateHeaders/kern_config.hpp>
 #include <PrivateHeaders/kern_start.hpp>
+#include <PrivateHeaders/kern_proc_monitor.hpp>
 #include <Headers/kern_user.hpp>
 #include <Headers/kern_util.hpp>
 #include <Headers/kern_api.hpp>
@@ -63,6 +64,8 @@ bool PRODUCT_NAME::start(IOService *provider) {
 }
 
 void PRODUCT_NAME::stop(IOService *provider) {
+	// Cleanup proc monitoring before stopping
+	ProcMonitor::deinit();
 	IOService::stop(provider);
 }
 
@@ -117,6 +120,12 @@ bool Configuration::performCommonInit() {
 	DeviceInfo::createCached();
 
 	lilu.processPatcherLoadCallbacks(kernelPatcher);
+
+	// Initialize proc_info_internal monitoring
+	if (!ProcMonitor::init(kernelPatcher)) {
+		SYSLOG("config", "failed to initialize proc monitoring, continuing anyway");
+		// Don't fail completely, just log the error
+	}
 
 	bool ok = userPatcher.init(kernelPatcher, preferSlowMode);
 	if (ok) {
